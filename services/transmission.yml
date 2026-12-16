@@ -1,0 +1,44 @@
+# transmission — torrent client. Paste a magnet link into the web UI; finished
+# files land in /srv/media/complete, which jellyfin.yml reads.
+#
+# /srv/media is an absolute host path, not a named volume, because two compose
+# projects share it. The image chowns /downloads and /downloads/complete to
+# PUID on start, so docker creating the dir as root is fine. Partial files go
+# to /downloads/incomplete, out of Jellyfin's sight.
+#
+# No peer port: the box is behind CGNAT, so nothing inbound could reach it.
+# Downloads still work, just only from connectable peers.
+#
+# Auth is required: Cloudflare Access is per-app, and without USER/PASS this
+# UI would be open to the internet. `:?` fails the deploy rather than start
+# it unauthenticated.
+#
+# Declared in ../komodo/syncs/services.toml.
+
+services:
+  transmission:
+    image: lscr.io/linuxserver/transmission:latest
+    container_name: transmission
+    restart: unless-stopped
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Etc/UTC
+      USER: ${TRANSMISSION_USER:?set TRANSMISSION_USER in Komodo variables}
+      PASS: ${TRANSMISSION_PASS:?set TRANSMISSION_PASS in Komodo variables}
+    expose: ["9091"]
+    networks: [caddy]
+    labels:
+      caddy: http://transmission.namanvashistha.com
+      caddy.reverse_proxy: "{{upstreams 9091}}"
+    volumes:
+      - transmission-config:/config
+      - /srv/media:/downloads
+    mem_limit: 192m   # 1 GB box: a runaway here must not OOM Komodo
+
+networks:
+  caddy:
+    external: true
+
+volumes:
+  transmission-config:

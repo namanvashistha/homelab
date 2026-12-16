@@ -1,0 +1,42 @@
+# jellyfin — media server for whatever transmission.yml finishes downloading.
+# Library path inside Jellyfin: /media (read-only; Jellyfin never needs to
+# write there). Turn on real-time monitoring for it so new files appear
+# without a manual scan.
+#
+# Direct play only: one core cannot transcode. Disable transcoding in
+# Dashboard -> Playback and prefer H.264 releases; HEVC often will not play in
+# a browser.
+#
+# The first-run wizard is open to anyone until finished — complete it right
+# after the first deploy.
+#
+# From ghcr.io rather than Docker Hub, to dodge the anonymous pull limit that
+# already bit status.yml.
+#
+# Declared in ../komodo/syncs/services.toml.
+
+services:
+  jellyfin:
+    image: ghcr.io/jellyfin/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    environment:
+      JELLYFIN_PublishedServerUrl: https://jellyfin.namanvashistha.com
+    expose: ["8096"]
+    networks: [caddy]
+    labels:
+      caddy: http://jellyfin.namanvashistha.com
+      caddy.reverse_proxy: "{{upstreams 8096}}"
+    volumes:
+      - jellyfin-config:/config
+      - jellyfin-cache:/cache
+      - /srv/media/complete:/media:ro
+    mem_limit: 450m   # library scans spike; cap it so the OOM killer picks Jellyfin, not Komodo
+
+networks:
+  caddy:
+    external: true
+
+volumes:
+  jellyfin-config:
+  jellyfin-cache:
