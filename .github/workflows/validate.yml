@@ -39,8 +39,6 @@ jobs:
             KOMODO_JWT_SECRET=x \
             KOMODO_WEBHOOK_SECRET=x \
             SB_USER=x \
-            TRANSMISSION_USER=x \
-            TRANSMISSION_PASS=x \
             docker compose -f "$f" config -q
           done
 
